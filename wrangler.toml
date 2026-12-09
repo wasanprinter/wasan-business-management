@@ -9,5 +9,5 @@ APP_ORIGIN = "http://localhost:5173"
 [[d1_databases]]
 binding = "DB"
 database_name = "wasan-business-db"
-database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+database_id = "4d31827f-54da-4249-b193-06886e38d64c"
 migrations_dir = "migrations"
