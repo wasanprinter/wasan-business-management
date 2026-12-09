@@ -1,0 +1,30 @@
+{
+  "name": "wasan-business-management",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "api:dev": "wrangler dev",
+    "deploy:api": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply wasan-business-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply wasan-business-db --remote",
+    "owner:sql": "node scripts/create-owner-sql.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20261201.0",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "wrangler": "^4.50.0"
+  }
+}
