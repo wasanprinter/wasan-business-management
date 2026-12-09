@@ -11,7 +11,7 @@
     "deploy:api": "wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply wasan-business-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply wasan-business-db --remote",
-    "owner:sql": "node scripts/create-owner-sql.mjs"
+    "owner:sql": "node create-owner-sql.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
