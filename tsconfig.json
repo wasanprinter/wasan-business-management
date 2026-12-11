@@ -1,3 +1,4 @@
+
 {
   "compilerOptions": {
     "target": "ES2022",
@@ -21,8 +22,9 @@
     "jsx": "react-jsx"
   },
   "include": [
-  "*.ts",
-  "*.tsx",
-  "src/**/*.ts",
-  "src/**/*.tsx"
-]
+    "*.ts",
+    "*.tsx",
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ]
+}
