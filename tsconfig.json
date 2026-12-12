@@ -26,9 +26,8 @@
     "*.tsx",
     "src/**/*.ts",
     "src/**/*.tsx"
+  ],
+  "exclude": [
+    "worker.ts"
   ]
 }
-,
-"exclude": [
-  "worker.ts"
-]
