@@ -45,60 +45,271 @@ export default function Sidebar({
   collapsed,
   onToggle,
 }: SidebarProps) {
+  const isThai = lang === "th";
+
   return (
-    <aside className={`flex h-full flex-col border-r border-blue-100 bg-white transition-all duration-300 ${collapsed ? "w-20" : "w-64"}`}>
-      <div className="flex items-center justify-between border-b border-blue-100 px-4 py-5">
-        {!collapsed && (
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
-              <Printer size={22} />
-            </div>
-            <div>
-              <div className="font-bold text-blue-900">WASAN</div>
-              <div className="text-xs text-slate-500">BUSINESS MANAGEMENT</div>
-            </div>
-          </div>
-        )}
-        {collapsed && (
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
+    <>
+      <style>{`
+        .wasan-sidebar {
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          flex-shrink: 0;
+          width: 260px;
+          min-height: 100vh;
+          background: #fff;
+          border-right: 1px solid #e7edf5;
+          padding: 20px 13px;
+          transition: width .25s ease;
+          font-family: inherit;
+          z-index: 10;
+        }
+
+        .wasan-sidebar.collapsed {
+          width: 82px;
+        }
+
+        .wasan-sidebar-brand {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-height: 62px;
+          padding: 0 8px 20px;
+          margin-bottom: 20px;
+          border-bottom: 1px solid #edf1f7;
+        }
+
+        .wasan-sidebar-logo {
+          width: 42px;
+          height: 42px;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 13px;
+          color: white;
+          background: linear-gradient(135deg, #1677e8, #58a9f8);
+          box-shadow: 0 5px 14px #1677e833;
+        }
+
+        .wasan-sidebar-brand-name {
+          color: #183452;
+          font-size: 15px;
+          font-weight: 800;
+        }
+
+        .wasan-sidebar-brand-sub {
+          color: #94a3b8;
+          font-size: 9px;
+          letter-spacing: 1px;
+          white-space: nowrap;
+        }
+
+        .wasan-sidebar-heading {
+          padding: 0 12px 12px;
+          color: #9aa9bb;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 1px;
+        }
+
+        .wasan-sidebar-nav {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          gap: 5px;
+        }
+
+        .wasan-sidebar-item {
+          display: flex;
+          width: 100%;
+          min-height: 45px;
+          box-sizing: border-box;
+          align-items: center;
+          gap: 12px;
+          padding: 0 12px;
+          border: 0;
+          border-radius: 11px;
+          background: transparent;
+          color: #64748b;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 600;
+          text-align: left;
+          cursor: pointer;
+          transition: background .2s, color .2s, transform .2s;
+        }
+
+        .wasan-sidebar-item:hover {
+          background: #eff6ff;
+          color: #1677e8;
+          transform: translateX(2px);
+        }
+
+        .wasan-sidebar-item.selected {
+          background: #eaf3ff;
+          color: #1677e8;
+          box-shadow: inset 3px 0 0 #2687ed;
+        }
+
+        .wasan-sidebar-icon {
+          display: flex;
+          flex-shrink: 0;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .wasan-sidebar-label {
+          flex: 1;
+          white-space: nowrap;
+        }
+
+        .wasan-sidebar-footer {
+          padding-top: 15px;
+          margin-top: 15px;
+          border-top: 1px solid #edf1f7;
+        }
+
+        .wasan-sidebar-toggle {
+          display: flex;
+          width: 100%;
+          min-height: 42px;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          border: 0;
+          border-radius: 10px;
+          background: #f5f8fc;
+          color: #64748b;
+          font-family: inherit;
+          font-size: 12px;
+          cursor: pointer;
+          transition: .2s;
+        }
+
+        .wasan-sidebar-toggle:hover {
+          background: #eaf3ff;
+          color: #1677e8;
+        }
+
+        .wasan-sidebar.collapsed .wasan-sidebar-brand {
+          justify-content: center;
+          padding-left: 0;
+          padding-right: 0;
+        }
+
+        .wasan-sidebar.collapsed .wasan-sidebar-item {
+          justify-content: center;
+          padding: 0;
+        }
+
+        @media (max-width: 768px) {
+          .wasan-sidebar {
+            width: 76px;
+            padding: 16px 9px;
+          }
+
+          .wasan-sidebar.collapsed {
+            width: 76px;
+          }
+
+          .wasan-sidebar-brand {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+          }
+
+          .wasan-sidebar-brand-text,
+          .wasan-sidebar-heading,
+          .wasan-sidebar-label,
+          .wasan-sidebar-arrow,
+          .wasan-sidebar-toggle-text {
+            display: none;
+          }
+
+          .wasan-sidebar-item {
+            justify-content: center;
+            padding: 0;
+          }
+        }
+      `}</style>
+
+      <aside className={`wasan-sidebar ${collapsed ? "collapsed" : ""}`}>
+        <div className="wasan-sidebar-brand">
+          <div className="wasan-sidebar-logo">
             <Printer size={22} />
           </div>
-        )}
-      </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          const selected = active === item.id;
+          {!collapsed && (
+            <div className="wasan-sidebar-brand-text">
+              <div className="wasan-sidebar-brand-name">WASAN</div>
+              <div className="wasan-sidebar-brand-sub">
+                BUSINESS MANAGEMENT
+              </div>
+            </div>
+          )}
+        </div>
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              title={collapsed ? (lang === "th" ? item.th : item.en) : undefined}
-              onClick={() => onNavigate(item.id)}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${
-                selected
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-200"
-                  : "text-slate-600 hover:bg-blue-50 hover:text-blue-700"
-              } ${collapsed ? "justify-center" : ""}`}
-            >
-              <Icon size={19} />
-              {!collapsed && <span>{lang === "th" ? item.th : item.en}</span>}
-            </button>
-          );
-        })}
-      </nav>
+        <div className="wasan-sidebar-heading">
+          {isThai ? "เมนูหลัก" : "MAIN MENU"}
+        </div>
 
-      <div className="border-t border-blue-100 p-3">
-        <button
-          type="button"
-          onClick={onToggle}
-          className="flex w-full items-center justify-center gap-2 rounded-lg p-2 text-sm text-slate-500 hover:bg-blue-50"
-        >
-          {collapsed ? <ChevronRight size={18} /> : <><ChevronLeft size={18} />{lang === "th" ? "ย่อเมนู" : "Collapse menu"}</>}
-        </button>
-      </div>
-    </aside>
+        <nav className="wasan-sidebar-nav">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            const selected = active === item.id;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={collapsed ? (isThai ? item.th : item.en) : undefined}
+                aria-current={selected ? "page" : undefined}
+                onClick={() => onNavigate(item.id)}
+                className={`wasan-sidebar-item ${selected ? "selected" : ""}`}
+              >
+                <span className="wasan-sidebar-icon">
+                  <Icon size={19} />
+                </span>
+
+                {!collapsed && (
+                  <>
+                    <span className="wasan-sidebar-label">
+                      {isThai ? item.th : item.en}
+                    </span>
+
+                    {selected && (
+                      <ChevronRight
+                        size={15}
+                        className="wasan-sidebar-arrow"
+                      />
+                    )}
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="wasan-sidebar-footer">
+          <button
+            type="button"
+            onClick={onToggle}
+            className="wasan-sidebar-toggle"
+          >
+            {collapsed ? (
+              <ChevronRight size={18} />
+            ) : (
+              <>
+                <ChevronLeft size={18} />
+                <span className="wasan-sidebar-toggle-text">
+                  {isThai ? "ย่อเมนู" : "Collapse menu"}
+                </span>
+              </>
+            )}
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }
