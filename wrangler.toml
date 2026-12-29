@@ -1,10 +1,10 @@
 
-name = "wasan-business-management-api"
+name = "wasan-business-management"
 main = "worker.ts"
 compatibility_date = "2026-12-09"
 
 [vars]
-APP_ORIGIN = "http://localhost:5173"
+APP_ORIGIN = "https://wasan-business-management.pages.dev"
 
 [[d1_databases]]
 binding = "DB"
