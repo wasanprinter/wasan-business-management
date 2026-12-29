@@ -4,6 +4,8 @@ on:
     branches: ["storefront/full-storefront"]
     paths:
       - "storefront/**"
+      - "worker.ts"
+      - "migrations/**"
       - ".github/workflows/storefront-build.yml"
   pull_request:
     paths:
