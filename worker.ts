@@ -654,6 +654,18 @@ export default {
       const id=reviewMatch[1],b=await readBody(req);if(!b)return json({error:"invalid_json"},400);
       const payment=String(b.payment_status||"pending"),status=String(b.order_status||"pending_payment"),tracking=String(b.tracking_no||"");
       if(!["pending","verified","rejected"].includes(payment)||!["pending_payment","paid","processing","shipped","completed","cancelled"].includes(status)||tracking.length>100)return json({error:"invalid_order_status"},400);
+      const current=await env.DB.prepare("SELECT order_status FROM store_orders WHERE id=?").bind(id).first<{order_status:string}>();
+      if(!current)return json({error:"order_not_found"},404);
+      const paidStates=["paid","processing","shipped","completed"];
+      if(paidStates.includes(status)&&!paidStates.includes(current.order_status)){
+        const lines=await env.DB.prepare("SELECT oi.product_id,oi.quantity,p.stock_quantity,p.average_cost_satang FROM store_order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=?").bind(id).all<{product_id:string;quantity:number;stock_quantity:number;average_cost_satang:number}>();
+        for(const line of lines.results||[])if(line.stock_quantity<line.quantity)return json({error:"insufficient_stock",product_id:line.product_id},409);
+        const stockOps=(lines.results||[]).flatMap(line=>[
+          env.DB.prepare("UPDATE products SET stock_quantity=stock_quantity-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND stock_quantity>=?").bind(line.quantity,line.product_id,line.quantity),
+          env.DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity_change,unit_cost_satang,total_cost_satang,reference_type,reference_id,note) VALUES(?,?,'sale',?,?,?,'store_order',?,?)").bind(crypto.randomUUID(),line.product_id,-line.quantity,line.average_cost_satang,Math.round(line.quantity*line.average_cost_satang),id,"ตัดสต็อกจากคำสั่งซื้อออนไลน์")
+        ]);
+        if(stockOps.length)await env.DB.batch(stockOps);
+      }
       await env.DB.prepare("UPDATE store_orders SET payment_status=?,order_status=?,tracking_no=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(payment,status,tracking,id).run();
       return json({ok:true});
     }
