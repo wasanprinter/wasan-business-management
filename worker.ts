@@ -647,7 +647,7 @@ export default {
         const name=String(b.name_th||"").trim(),price=Number(b.selling_price_satang||0),stock=Number(b.stock_quantity||0);
         if(!name||name.length>200||!Number.isSafeInteger(price)||price<0||!Number.isFinite(stock)||stock<0)return json({error:"invalid_product"},400);
         await env.DB.batch([
-          env.DB.prepare("UPDATE products SET name_th=?,name_en=?,selling_price_satang=?,stock_quantity=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(name,String(b.name_en||"").slice(0,200),price,stock,id),
+          env.DB.prepare("UPDATE products SET name_th=?,name_en=?,selling_price_satang=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(name,String(b.name_en||"").slice(0,200),price,id),
           env.DB.prepare("INSERT INTO store_product_meta(product_id,category,image_url,description,is_featured) VALUES(?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET category=excluded.category,image_url=excluded.image_url,description=excluded.description,is_featured=excluded.is_featured,updated_at=CURRENT_TIMESTAMP").bind(id,String(b.category||"อื่น ๆ").slice(0,100),String(b.image_url||"").slice(0,2000),String(b.description||"").slice(0,2000),b.is_featured?1:0)
         ]);
         return json({ok:true});
