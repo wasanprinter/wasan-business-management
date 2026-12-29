@@ -587,7 +587,7 @@ export default {
       return json({order:{id,order_no:orderNo,subtotal_satang:subtotal,shipping_fee_satang:shipping,total_satang:total,payment_status:"pending",order_status:"pending_payment"}},201);
     }
 
-    const storeSlipMatch=url.pathname.match(/^\\/api\\/storefront\\/orders\\/([a-f0-9-]+)\\/slip$/i);
+    const storeSlipMatch=url.pathname.match(/^\/api\/storefront\\/orders\\/([a-f0-9-]+)\\/slip$/i);
     if (storeSlipMatch && req.method==="POST") {
       const body=await readBody(req);if(!body)return json({error:"invalid_json"},400);
       const orderId=storeSlipMatch[1],fileName=String(body.file_name||"payment-slip"),mime=String(body.mime_type||"");
@@ -636,7 +636,7 @@ export default {
       }catch{return json({error:"product_create_failed"},400);}
     }
 
-    const adminProductMatch=url.pathname.match(/^\\/api\\/storefront\\/admin\\/products\\/([a-f0-9-]+)$/i);
+    const adminProductMatch=url.pathname.match(/^\/api\/storefront\\/admin\\/products\\/([a-f0-9-]+)$/i);
     if(adminProductMatch){
       const user=await userFor(req,env);if(!user)return json({error:"unauthorized"},401);
       const id=adminProductMatch[1];
@@ -656,7 +656,7 @@ export default {
       return json({error:"method_not_allowed"},405);
     }
 
-    const slipViewMatch=url.pathname.match(/^\\/api\\/storefront\\/admin\\/orders\\/([a-f0-9-]+)\\/slip$/i);
+    const slipViewMatch=url.pathname.match(/^\/api\/storefront\\/admin\\/orders\\/([a-f0-9-]+)\\/slip$/i);
     if(slipViewMatch&&req.method==="GET"){
       if(!await userFor(req,env))return json({error:"unauthorized"},401);
       const slip=await env.DB.prepare("SELECT id,file_name,mime_type,file_data,uploaded_at,review_status FROM store_payment_slips WHERE order_id=? ORDER BY uploaded_at DESC LIMIT 1").bind(slipViewMatch[1]).first();
@@ -668,7 +668,7 @@ export default {
       const r=await env.DB.prepare("SELECT * FROM store_orders ORDER BY created_at DESC LIMIT 300").all();
       return json({orders:r.results||[]});
     }
-    const reviewMatch=url.pathname.match(/^\\/api\\/storefront\\/admin\\/orders\\/([a-f0-9-]+)$/i);
+    const reviewMatch=url.pathname.match(/^\/api\/storefront\\/admin\\/orders\\/([a-f0-9-]+)$/i);
     if(reviewMatch&&req.method==="PUT"){
       const user=await userFor(req,env);if(!user)return json({error:"unauthorized"},401);
       const id=reviewMatch[1],b=await readBody(req);if(!b)return json({error:"invalid_json"},400);
