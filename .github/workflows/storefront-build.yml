@@ -5,6 +5,7 @@ on:
     paths:
       - "storefront/**"
       - "worker.ts"
+      - "wrangler.toml"
       - "migrations/**"
       - ".github/workflows/storefront-build.yml"
   pull_request:
