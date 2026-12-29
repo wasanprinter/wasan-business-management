@@ -1,0 +1,26 @@
+name: Storefront build
+on:
+  push:
+    branches: ["storefront/full-storefront"]
+    paths:
+      - "storefront/**"
+      - ".github/workflows/storefront-build.yml"
+  pull_request:
+    paths:
+      - "storefront/**"
+      - ".github/workflows/storefront-build.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: storefront
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: storefront/package.json
+      - run: npm install
+      - run: npm run build
