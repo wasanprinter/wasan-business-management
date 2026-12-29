@@ -651,6 +651,13 @@ export default {
       return json({error:"method_not_allowed"},405);
     }
 
+    const slipViewMatch=url.pathname.match(/^\\/api\\/storefront\\/admin\\/orders\\/([a-f0-9-]+)\\/slip$/i);
+    if(slipViewMatch&&req.method==="GET"){
+      if(!await userFor(req,env))return json({error:"unauthorized"},401);
+      const slip=await env.DB.prepare("SELECT id,file_name,mime_type,file_data,uploaded_at,review_status FROM store_payment_slips WHERE order_id=? ORDER BY uploaded_at DESC LIMIT 1").bind(slipViewMatch[1]).first();
+      return slip?json({slip}):json({error:"slip_not_found"},404);
+    }
+
     if(url.pathname==="/api/storefront/admin/orders"&&req.method==="GET"){
       if(!await userFor(req,env))return json({error:"unauthorized"},401);
       const r=await env.DB.prepare("SELECT * FROM store_orders ORDER BY created_at DESC LIMIT 300").all();
