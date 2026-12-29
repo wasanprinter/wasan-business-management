@@ -543,6 +543,14 @@ export default {
       }});
     }
 
+    if(url.pathname==="/api/storefront/order"&&req.method==="GET"){
+      const orderNo=(url.searchParams.get("order_no")||"").trim();
+      if(!orderNo||orderNo.length>80)return json({error:"invalid_order_number"},400);
+      const order=await env.DB.prepare("SELECT order_no,customer_name,total_satang,payment_status,order_status,tracking_no,created_at FROM store_orders WHERE order_no=?").bind(orderNo).first();
+      if(!order)return json({error:"order_not_found"},404);
+      return json({order});
+    }
+
     // PUBLIC CHECKOUT: create pending order; inventory is reserved only after staff confirms payment.
     if (url.pathname === "/api/storefront/orders" && req.method === "POST") {
       const body = await readBody(req);
