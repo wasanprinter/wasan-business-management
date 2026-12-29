@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
-import {QRCodeSVG} from 'qrcode.react';\nimport Admin from './Admin';
+import {QRCodeSVG} from 'qrcode.react';
+import Admin from './Admin';
 import {Search,ShoppingBag,Menu,Plus,Minus,ArrowRight,Truck,ShieldCheck,Package,Phone,MapPin,ChevronRight,X,CheckCircle2,Printer,Languages,ClipboardList} from 'lucide-react';
 type Product={id:string;sku:string;name_th:string;name_en?:string;category?:string;selling_price_satang:number;stock_quantity:number;image_url?:string;description?:string;is_active?:number};
 type CartItem={product:Product;qty:number};
@@ -9,7 +10,8 @@ function tlv(id:string,v:string){return id+String(v.length).padStart(2,'0')+v}
 function crc16(s:string){let c=0xffff;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?(c<<1)^0x1021:c<<1;c&=0xffff}return c.toString(16).toUpperCase().padStart(4,'0')}
 function promptPayPayload(id:string,amount:number,type='mobile'){const clean=id.replace(/[^0-9]/g,'');let tag='';if(type==='mobile'){const m=clean.startsWith('0')?'66'+clean.slice(1):clean;tag=tlv('01',m)}else tag=tlv('02',clean);const merchant=tlv('00','A000000677010111')+tag;let p=tlv('00','01')+tlv('01','12')+tlv('29',merchant)+tlv('52','0000')+tlv('53','764')+tlv('58','TH');if(amount>0)p+=tlv('54',(amount/100).toFixed(2));return p}
 function makePayload(id:string,amount:number,type:string){const base=promptPayPayload(id,amount,type);return base+'6304'+crc16(base+'6304')}
-export default function App(){return window.location.pathname.startsWith('/admin')?<Admin/>:<Storefront/>}\nfunction Storefront(){
+export default function App(){return window.location.pathname.startsWith('/admin')?<Admin/>:<Storefront/>}
+function Storefront(){
  const [products,setProducts]=useState<Product[]>([]),[settings,setSettings]=useState<StoreSettings>({}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[search,setSearch]=useState(''),[category,setCategory]=useState('ทั้งหมด'),[cart,setCart]=useState<CartItem[]>([]),[drawer,setDrawer]=useState(false),[checkout,setCheckout]=useState(false),[order,setOrder]=useState<any>(null),[customer,setCustomer]=useState({name:'',phone:'',address:'',note:''}),[submitting,setSubmitting]=useState(false),[orderCode,setOrderCode]=useState(''),[trackingNo,setTrackingNo]=useState(''),[trackingResult,setTrackingResult]=useState<any>(null),[slipMessage,setSlipMessage]=useState(''),[lang,setLang]=useState<'th'|'en'>('th');
  const t=(th:string,en:string)=>lang==='th'?th:en;
  async function load(){setLoading(true);try{const r=await fetch('/api/storefront/products');if(!r.ok)throw new Error('โหลดสินค้าไม่สำเร็จ');const d=await r.json();setProducts(d.products||[]);setSettings(d.settings||{});setError('')}catch(e:any){setError(e.message||'ไม่สามารถเชื่อมต่อระบบได้')}finally{setLoading(false)}}
