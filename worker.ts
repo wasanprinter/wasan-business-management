@@ -558,14 +558,14 @@ export default {
       const customer = body.customer && typeof body.customer==="object" ? body.customer as Record<string,unknown> : {};
       const name=String(customer.name||"").trim(), phone=String(customer.phone||"").trim(), address=String(customer.address||"").trim(), note=String(customer.note||"").trim();
       if (!name || name.length>200 || !phone || phone.length>50 || !address || address.length>2000 || note.length>1000) return json({error:"invalid_customer_data"},400);
-      const shipping = Number(body.shipping_fee_satang||0);
-      if (!Number.isSafeInteger(shipping)||shipping<0||shipping>100000000) return json({error:"invalid_shipping"},400);
+      const seenProducts=new Set<string>();
       const items:{id:string;sku:string;name:string;qty:number;price:number;line:number}[]=[];
       let subtotal=0;
       for (const raw of body.items) {
         if (!raw || typeof raw!=="object") return json({error:"invalid_item"},400);
         const x=raw as Record<string,unknown>, productId=String(x.product_id||""), qty=Number(x.quantity);
         if (!productId || !Number.isFinite(qty)||qty<=0||qty>10000) return json({error:"invalid_quantity"},400);
+        if(seenProducts.has(productId))return json({error:"duplicate_product"},400);seenProducts.add(productId);
         const p=await env.DB.prepare("SELECT id,sku,name_th,selling_price_satang,stock_quantity,is_active,item_type FROM products WHERE id=?").bind(productId).first<{id:string;sku:string;name_th:string;selling_price_satang:number;stock_quantity:number;is_active:number;item_type:string}>();
         if (!p||p.is_active!==1||p.item_type!=="product") return json({error:"product_unavailable",product_id:productId},400);
         if (p.stock_quantity<qty) return json({error:"insufficient_stock",product_name:p.name_th,available:p.stock_quantity},409);
@@ -573,6 +573,11 @@ export default {
         if (!Number.isSafeInteger(line)||line<0) return json({error:"invalid_amount"},400);
         subtotal+=line;items.push({id:p.id,sku:p.sku,name:p.name_th,qty,price:p.selling_price_satang,line});
       }
+      const shipRows=await env.DB.prepare("SELECT key,value FROM store_settings WHERE key IN ('shipping_fee_satang','free_shipping_min_satang')").all<{key:string;value:string}>();
+      const shipCfg=Object.fromEntries((shipRows.results||[]).map(x=>[x.key,Number(x.value)]));
+      const freeMin=Number.isFinite(shipCfg.free_shipping_min_satang)?shipCfg.free_shipping_min_satang:0;
+      const shipping=freeMin>0&&subtotal>=freeMin?0:(Number.isFinite(shipCfg.shipping_fee_satang)?shipCfg.shipping_fee_satang:0);
+      if(!Number.isSafeInteger(shipping)||shipping<0||shipping>100000000)return json({error:"invalid_shipping_configuration"},500);
       const total=subtotal+shipping;
       if (!Number.isSafeInteger(total)||total>100000000000) return json({error:"invalid_total"},400);
       const id=crypto.randomUUID(), orderNo="WSO-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+crypto.randomUUID().slice(0,6).toUpperCase();
