@@ -674,17 +674,30 @@ export default {
       const id=reviewMatch[1],b=await readBody(req);if(!b)return json({error:"invalid_json"},400);
       const payment=String(b.payment_status||"pending"),status=String(b.order_status||"pending_payment"),tracking=String(b.tracking_no||"");
       if(!["pending","verified","rejected"].includes(payment)||!["pending_payment","paid","processing","shipped","completed","cancelled"].includes(status)||tracking.length>100)return json({error:"invalid_order_status"},400);
-      const current=await env.DB.prepare("SELECT order_status FROM store_orders WHERE id=?").bind(id).first<{order_status:string}>();
+      const current=await env.DB.prepare("SELECT order_status,sale_id,order_no,customer_name,subtotal_satang,total_satang FROM store_orders WHERE id=?").bind(id).first<{order_status:string;sale_id:string|null;order_no:string;customer_name:string;subtotal_satang:number;total_satang:number}>();
       if(!current)return json({error:"order_not_found"},404);
       const paidStates=["paid","processing","shipped","completed"];
-      if(paidStates.includes(status)&&!paidStates.includes(current.order_status)){
-        const lines=await env.DB.prepare("SELECT oi.product_id,oi.quantity,p.stock_quantity,p.average_cost_satang FROM store_order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=?").bind(id).all<{product_id:string;quantity:number;stock_quantity:number;average_cost_satang:number}>();
+      if(paidStates.includes(status)&&payment!=="verified")return json({error:"payment_not_verified"},409);
+      if(paidStates.includes(current.order_status)&&status==="cancelled")return json({error:"paid_order_requires_manual_refund"},409);
+      if(paidStates.includes(status)&&!current.sale_id){
+        const lines=await env.DB.prepare("SELECT oi.product_id,oi.sku_snapshot,oi.name_snapshot,oi.quantity,oi.unit_price_satang,oi.line_total_satang,p.stock_quantity,p.average_cost_satang FROM store_order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id=?").bind(id).all<{product_id:string;sku_snapshot:string;name_snapshot:string;quantity:number;unit_price_satang:number;line_total_satang:number;stock_quantity:number;average_cost_satang:number}>();
         for(const line of lines.results||[])if(line.stock_quantity<line.quantity)return json({error:"insufficient_stock",product_id:line.product_id},409);
-        const stockOps=(lines.results||[]).flatMap(line=>[
-          env.DB.prepare("UPDATE products SET stock_quantity=stock_quantity-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND stock_quantity>=?").bind(line.quantity,line.product_id,line.quantity),
-          env.DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity_change,unit_cost_satang,total_cost_satang,reference_type,reference_id,note) VALUES(?,?,'sale',?,?,?,'store_order',?,?)").bind(crypto.randomUUID(),line.product_id,-line.quantity,line.average_cost_satang,Math.round(line.quantity*line.average_cost_satang),id,"ตัดสต็อกจากคำสั่งซื้อออนไลน์")
-        ]);
-        if(stockOps.length)await env.DB.batch(stockOps);
+        const saleId=crypto.randomUUID(),accountId="store-promptpay-account",saleDate=new Date().toISOString().slice(0,10);
+        const costTotal=(lines.results||[]).reduce((sum,line)=>sum+Math.round(line.quantity*line.average_cost_satang),0);
+        const grossProfit=current.subtotal_satang-costTotal;
+        const statements=[
+          env.DB.prepare("INSERT OR IGNORE INTO cash_accounts(id,name,account_type,opening_balance_satang,current_balance_satang,is_active) VALUES(?,?,'bank',0,0,1)").bind(accountId,"รับชำระ PromptPay ร้านค้าออนไลน์"),
+          env.DB.prepare("INSERT INTO sales(id,receipt_no,customer_id,sale_date,due_date,credit_days,payment_terms,subtotal_satang,discount_satang,total_satang,cost_total_satang,gross_profit_satang,paid_total_satang,balance_due_satang,status,note,created_by) VALUES(?,?,NULL,?,NULL,0,'cash',?,0,?,?,?,?,0,'completed',?,?)").bind(saleId,"WEB-"+current.order_no,saleDate,current.subtotal_satang,current.total_satang,costTotal,grossProfit,current.total_satang,"คำสั่งซื้อออนไลน์ "+current.order_no,user.id),
+          ...(lines.results||[]).map(line=>env.DB.prepare("INSERT INTO sale_items(id,sale_id,product_id,item_name_snapshot,item_type_snapshot,quantity,unit_price_satang,discount_satang,line_total_satang,unit_cost_snapshot_satang,line_cost_snapshot_satang,gross_profit_snapshot_satang) VALUES(?,?,?,?,'product',?,?,0,?,?,?,?)").bind(crypto.randomUUID(),saleId,line.product_id,line.name_snapshot,line.quantity,line.unit_price_satang,line.line_total_satang,line.average_cost_satang,Math.round(line.quantity*line.average_cost_satang),line.line_total_satang-Math.round(line.quantity*line.average_cost_satang))),
+          env.DB.prepare("INSERT INTO payments(id,sale_id,cash_account_id,payment_date,amount_satang,payment_method,reference_no,note) VALUES(?,?,?,?,?,'bank_transfer',?,?)").bind(crypto.randomUUID(),saleId,accountId,saleDate,current.total_satang,current.order_no,"PromptPay online store"),
+          env.DB.prepare("UPDATE cash_accounts SET current_balance_satang=current_balance_satang+? WHERE id=?").bind(current.total_satang,accountId),
+          ...(lines.results||[]).flatMap(line=>[
+            env.DB.prepare("UPDATE products SET stock_quantity=stock_quantity-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND stock_quantity>=?").bind(line.quantity,line.product_id,line.quantity),
+            env.DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity_change,unit_cost_satang,total_cost_satang,reference_type,reference_id,note) VALUES(?,?,'sale',?,?,?,'store_order',?,?)").bind(crypto.randomUUID(),line.product_id,-line.quantity,line.average_cost_satang,Math.round(line.quantity*line.average_cost_satang),id,"ตัดสต็อกจากคำสั่งซื้อออนไลน์")
+          ]),
+          env.DB.prepare("UPDATE store_orders SET sale_id=? WHERE id=?").bind(saleId,id)
+        ];
+        await env.DB.batch(statements);
       }
       await env.DB.prepare("UPDATE store_orders SET payment_status=?,order_status=?,tracking_no=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(payment,status,tracking,id).run();
       return json({ok:true});
