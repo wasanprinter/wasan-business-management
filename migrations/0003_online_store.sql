@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS store_orders (
   payment_status TEXT NOT NULL DEFAULT 'pending' CHECK(payment_status IN('pending','slip_uploaded','verified','rejected','refunded')),
   order_status TEXT NOT NULL DEFAULT 'pending_payment' CHECK(order_status IN('pending_payment','paid','processing','shipped','completed','cancelled')),
   tracking_no TEXT,
+  sale_id TEXT REFERENCES sales(id),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
